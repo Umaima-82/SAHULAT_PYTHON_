@@ -1,6 +1,7 @@
 
 import streamlit as st
 import pandas as pd
+from pathlib import Path
 
 # PAGE SETTINGS
 st.set_page_config(
@@ -9,6 +10,9 @@ st.set_page_config(
     layout="wide"
 )
 
+# FILE PATH
+BASE_DIR = Path(__file__).resolve().parent
+
 # CUSTOM DESIGN
 st.markdown("""
 <style>
@@ -16,24 +20,19 @@ st.markdown("""
     background-color: #F3F6FA;
     color: #243247;
 }
-
 .main .block-container {
     padding-top: 2rem;
     padding-bottom: 2rem;
 }
-
 h1, h2, h3, h4 {
     color: #172B4D !important;
 }
-
 p, label {
     color: #34445B;
 }
-
 [data-testid="stSidebar"] {
     background-color: #172B4D;
 }
-
 [data-testid="stSidebar"] h1,
 [data-testid="stSidebar"] h2,
 [data-testid="stSidebar"] h3,
@@ -41,18 +40,15 @@ p, label {
 [data-testid="stSidebar"] label {
     color: #FFFFFF !important;
 }
-
 [data-testid="stSidebar"] [data-baseweb="select"] > div {
     background-color: #FFFFFF !important;
     border: 1px solid #D5DEEA !important;
     border-radius: 8px !important;
 }
-
 [data-testid="stSidebar"] [data-baseweb="select"] input,
 [data-testid="stSidebar"] [data-baseweb="select"] div {
     color: #172B4D;
 }
-
 [data-testid="stMetric"] {
     background-color: #FFFFFF;
     padding: 20px;
@@ -60,38 +56,32 @@ p, label {
     border: 1px solid #E0E7F0;
     box-shadow: 0 2px 8px rgba(20, 40, 70, 0.06);
 }
-
 [data-testid="stMetricLabel"] {
     color: #52647C !important;
 }
-
 [data-testid="stMetricValue"] {
     color: #172B4D !important;
 }
-
 .stDataFrame {
     background-color: #FFFFFF;
     border-radius: 10px;
 }
-
 hr {
     border-color: #DCE4EF;
 }
 </style>
 """, unsafe_allow_html=True)
 
-
 # LOAD DATA
 try:
-    bookings = pd.read_csv("bookings_cleaned.csv")
-    customers = pd.read_csv("customers_cleaned.csv")
-    payments = pd.read_csv("payments_cleaned.csv")
+    bookings = pd.read_csv(BASE_DIR / "bookings_cleaned.csv")
+    customers = pd.read_csv(BASE_DIR / "customers_cleaned.csv")
+    payments = pd.read_csv(BASE_DIR / "payments_cleaned.csv")
 
 except FileNotFoundError as e:
     st.error(f"File not found: {e.filename}")
-    st.info("Keep all three cleaned CSV files in the same folder as app.py.")
+    st.info("Please keep all three cleaned CSV files in the same folder as app.py.")
     st.stop()
-
 
 # STANDARDIZE COLUMN NAMES
 for df in [bookings, customers, payments]:
@@ -102,7 +92,6 @@ for df in [bookings, customers, payments]:
         .str.lower()
         .str.replace(" ", "_")
     )
-
 
 # FIND COLUMNS
 def find_column(df, candidates):
@@ -116,7 +105,6 @@ def find_column(df, candidates):
                 return col
 
     return None
-
 
 area_col = find_column(bookings, ["area", "location"])
 status_col = find_column(bookings, ["booking_status", "status"])
@@ -138,18 +126,11 @@ price_col = find_column(
     ["quoted_price_pkr", "price"]
 )
 
-
 # HEADER
 st.title("📊 Sahulat Analytics Dashboard")
-
-st.markdown(
-    "### FemHack 2026 | AI & Data Science Basic Batch 16"
-)
-
+st.markdown("### FemHack 2026 | AI & Data Science Basic Batch 16")
 st.caption("Data Cleaning Track | Project Analytics Dashboard")
-
 st.divider()
-
 
 # SIDEBAR FILTERS
 st.sidebar.title("⚙️ Dashboard Filters")
@@ -191,7 +172,6 @@ else:
     selected_method = "All Payment Methods"
     st.sidebar.warning("Payment method column not found.")
 
-
 # APPLY FILTERS
 filtered_bookings = bookings.copy()
 filtered_payments = payments.copy()
@@ -211,26 +191,14 @@ if payment_col and selected_method != "All Payment Methods":
         filtered_payments[payment_col].astype(str) == selected_method
     ]
 
-
 # KPI CARDS
 st.subheader("📌 Project Overview")
 
 col1, col2, col3, col4 = st.columns(4)
 
-col1.metric(
-    "Total Bookings",
-    f"{len(filtered_bookings):,}"
-)
-
-col2.metric(
-    "Total Customers",
-    f"{len(customers):,}"
-)
-
-col3.metric(
-    "Total Payments",
-    f"{len(filtered_payments):,}"
-)
+col1.metric("Total Bookings", f"{len(filtered_bookings):,}")
+col2.metric("Total Customers", f"{len(customers):,}")
+col3.metric("Total Payments", f"{len(filtered_payments):,}")
 
 if price_col:
     total_value = pd.to_numeric(
@@ -249,9 +217,7 @@ else:
         if area_col else "N/A"
     )
 
-
 st.divider()
-
 
 # CHARTS
 st.subheader("📈 Data Visualizations")
@@ -276,7 +242,6 @@ with right_chart:
     else:
         st.warning("Area column not found.")
 
-
 st.divider()
 
 st.markdown("#### 💳 Payment Methods Distribution")
@@ -288,9 +253,7 @@ else:
     st.warning("Payment method column not detected.")
     st.write("Available columns:", payments.columns.tolist())
 
-
 st.divider()
-
 
 # DATA TABLES
 st.subheader("📁 Cleaned Datasets")
@@ -303,38 +266,23 @@ tab1, tab2, tab3 = st.tabs([
 
 with tab1:
     st.write("Total Rows:", len(filtered_bookings))
-    st.dataframe(
-        filtered_bookings,
-        use_container_width=True
-    )
+    st.dataframe(filtered_bookings, use_container_width=True)
 
 with tab2:
     st.write("Total Rows:", len(customers))
-    st.dataframe(
-        customers,
-        use_container_width=True
-    )
+    st.dataframe(customers, use_container_width=True)
 
 with tab3:
     st.write("Total Rows:", len(filtered_payments))
-    st.dataframe(
-        filtered_payments,
-        use_container_width=True
-    )
-
+    st.dataframe(filtered_payments, use_container_width=True)
 
 st.divider()
-
 
 # DATA QUALITY SUMMARY
 st.subheader("✅ Data Quality Summary")
 
 quality = pd.DataFrame({
-    "Dataset": [
-        "Bookings",
-        "Customers",
-        "Payments"
-    ],
+    "Dataset": ["Bookings", "Customers", "Payments"],
     "Total Rows": [
         len(bookings),
         len(customers),
@@ -360,6 +308,4 @@ st.dataframe(
 
 st.success("Dashboard Loaded Successfully!")
 
-st.caption(
-    "FemHack 2026 × Sahulat | Data Cleaning Track"
-)
+st.caption("FemHack 2026 × Sahulat | Data Cleaning Track")
